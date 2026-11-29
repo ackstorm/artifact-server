@@ -39,7 +39,7 @@ import {
 } from "@plannotator/agent-bridge";
 
 const channelName = "artifact-server";
-const channelVersion = "0.6.0";
+const channelVersion = "0.6.1";
 
 function environmentConfiguration(): EnvironmentConfiguration {
   return {
