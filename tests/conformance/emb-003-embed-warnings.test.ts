@@ -40,6 +40,8 @@ const page = [
 ].join("\n");
 const refusedConstruct = (construct: string) =>
   `Diagram configuration and interactive styling are disabled in preview: ${construct}.`;
+const fence = (source: string) => `\`\`\`mermaid\n${source}\n\`\`\`\n`;
+const oversized = "Diagram exceeds the preview size limit of 20000 characters.";
 const notes = [
   "# Notes",
   "",
@@ -81,12 +83,13 @@ describe("embed publication warnings", () => {
     return warnedSchema.parse(await response.json());
   }
 
-  test("EMB-003-B: commits and edits warn on refused diagrams, missing embeds, and pages without the runtime, never on the runtime path", async () => {
+  test("EMB-003-B: commits and edits warn on refused Markdown diagrams, oversized diagram files, missing embeds, and pages without the runtime, never on styled diagram files or the runtime path", async () => {
     const committed = await commitSite([
       file("index.html", page, "text/html; charset=utf-8"),
       file("extra.html", "<!doctype html><as-embed src=\"flow.mmd\"></as-embed>", "text/html; charset=utf-8"),
       file("flow.mmd", "flowchart LR\n  a --> b\n", "text/plain; charset=utf-8"),
-      file("refused.mmd", "flowchart LR\n  a --> b\n  click a call alert(1)\n", "text/plain; charset=utf-8"),
+      file("styled.mmd", "%%{init: {\"theme\": \"base\"}}%%\nflowchart LR\n  a --> b\n  classDef hot fill:#f00\n  click a call alert(1)\n", "text/plain; charset=utf-8"),
+      file("oversized.mmd", `flowchart LR\n${"  a --> b\n".repeat(2_000)}`, "text/plain; charset=utf-8"),
       file("notes.md", notes, "text/markdown; charset=utf-8"),
       file("data/sales.csv", "Region,Q1\nNorth,120\n", "text/csv"),
     ], "emb-003-b-commit-site");
@@ -94,7 +97,7 @@ describe("embed publication warnings", () => {
       {code: "embed_runtime_missing", path: "extra.html", reference: "/.artifactserver/embed.js"},
       {code: "missing_reference", path: "index.html", reference: "data/missing.csv"},
       {code: "diagram_refused", path: "notes.md", reference: `line 3: ${refusedConstruct("style")}`},
-      {code: "diagram_refused", path: "refused.mmd", reference: refusedConstruct("click")},
+      {code: "diagram_refused", path: "oversized.mmd", reference: oversized},
     ]);
 
     const reply = await callMcp(server, installation.apiToken, "tools/call", "artifact_edit", {
@@ -112,7 +115,7 @@ describe("embed publication warnings", () => {
     expect(sorted(warnedSchema.parse(reply.result?.structuredContent).warnings)).toEqual([
       {code: "missing_reference", path: "index.html", reference: "data/missing.csv"},
       {code: "diagram_refused", path: "notes.md", reference: `line 3: ${refusedConstruct("style")}`},
-      {code: "diagram_refused", path: "refused.mmd", reference: refusedConstruct("click")},
+      {code: "diagram_refused", path: "oversized.mmd", reference: oversized},
     ]);
   });
 
@@ -130,9 +133,9 @@ describe("embed publication warnings", () => {
     const fences = `${"```mermaid\n  a --> b\n```\n".repeat(10_000)}\`\`\`mermaid\nclassDef x fill:#f00\n\`\`\`\n${"`".repeat(500_000)}\u2028`;
     const scanned = await commitSite([
       file("index.html", "<!doctype html><h1>Scanners</h1>", "text/html"),
-      file("newlines.mmd", `${"\n".repeat(19_999)}x`, "text/plain"),
-      file("semicolons.mmd", `${"; \n".repeat(6_666)}x`, "text/plain"),
-      file("percent.mmd", `%%${" ".repeat(19_990)}x`, "text/plain"),
+      file("newlines.md", fence(`${"\n".repeat(19_998)}x`), "text/markdown"),
+      file("semicolons.md", fence(`${"; \n".repeat(6_666)}x`), "text/markdown"),
+      file("percent.md", fence(`%%${" ".repeat(19_990)}x`), "text/markdown"),
       file("fences.md", fences, "text/markdown"),
     ], "emb-003-f-commit-scanners");
     expect(scanned.warnings).toEqual([

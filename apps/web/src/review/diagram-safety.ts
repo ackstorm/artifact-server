@@ -1,6 +1,6 @@
 import DOMPurify from "dompurify";
 
-export {diagramSourceRefusal} from "../../../../src/core/diagram-source-rules.ts";
+export {diagramSizeRefusal, diagramSourceRefusal} from "../../../../src/core/diagram-source-rules.ts";
 
 /** Mermaid output as one sanitized SVG element, or why it is refused. */
 export function sanitizedDiagramSvg(

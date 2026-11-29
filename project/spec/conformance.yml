@@ -3782,24 +3782,24 @@ requirements:
 
   - id: EMB-003
     kind: behavior
-    behavior: Upload and edit commits warn diagram_refused naming the construct for each .mmd file or Markdown Mermaid fence the renderer refuses, embed_runtime_missing for an HTML file with as-embed elements and no /.artifactserver/embed.js script, and missing_reference for an as-embed src naming no file; the reserved runtime path never warns, and analysis stays capped, linear in its input, and never fails a publication.
+    behavior: Upload and edit commits warn diagram_refused naming the construct for each Markdown Mermaid fence the renderer refuses and for each .mmd file over the diagram size limit, embed_runtime_missing for an HTML file with as-embed elements and no /.artifactserver/embed.js script, and missing_reference for an as-embed src naming no file; the reserved runtime path never warns, and analysis stays capped, linear in its input, and never fails a publication.
     owner: publishing
     source: {file: artifact-server-product-spec.html, anchor: embedded-objects}
     acceptance:
-      behavior: {id: EMB-003-B, description: "Commit and edit a site whose page embeds an existing and a missing table, whose second page lacks the runtime, and whose diagram file and Markdown fence use refused Mermaid constructs, and receive exactly the expected warnings."}
-      failure: {id: EMB-003-F, description: "Sixty refused Mermaid fences and Mermaid and Markdown sources built against the construct and fence scanners still commit with at most fifty warnings within seconds."}
+      behavior: {id: EMB-003-B, description: "Commit and edit a site whose page embeds an existing and a missing table, whose second page lacks the runtime, whose Markdown fence uses a refused Mermaid construct, whose styled diagram file uses configuration, classDef, and click, and whose other diagram file is oversized, and receive exactly the expected warnings."}
+      failure: {id: EMB-003-F, description: "Sixty refused Mermaid fences and Markdown sources built against the construct and fence scanners still commit with at most fifty warnings within seconds."}
     deployments: *all
     status: verified
     depends_on: [PUB-016]
 
   - id: EMB-004
     kind: behavior
-    behavior: The embed runtime replaces each as-embed element naming a .csv table or a .mmd Mermaid diagram of its version with the rendered object, diagrams under the Markdown preview's Mermaid configuration, refusals, and sanitizer; it loads only the modules for the types on the page and renders the same in Review View, Review Comment, and the raw link; an embed whose src leaves the runtime's host or names no supported file shows an inline error without a request.
+    behavior: The embed runtime replaces each as-embed element naming a .csv table or a .mmd Mermaid diagram of its version with the rendered object, diagrams under the Markdown preview's Mermaid configuration and sanitizer with only its size limit, since the page already runs its author's script, so configuration directives, classDef, style, and linkStyle apply and the output still passes the sanitizer; it loads only the modules for the types on the page and renders the same in Review View, Review Comment, and the raw link; an embed whose src leaves the runtime's host or names no supported file shows an inline error without a request.
     owner: web-application
     source: {file: artifact-server-product-spec.html, anchor: embedded-objects}
     acceptance:
-      behavior: {id: EMB-004-B, description: "Open a page embedding a table and a diagram in View, Comment, and the raw link, read both, and open a diagram-only page that requests no table module."}
-      failure: {id: EMB-004-F, description: "Remote, other-host, unsupported, missing, configured, click-bound, and markup-carrying embeds show inline errors naming the refused construct or sanitized output and cause no request outside the version host."}
+      behavior: {id: EMB-004-B, description: "Open a page embedding a table and a diagram in View, Comment, and the raw link, read both, and open a page with only a styled diagram that keeps its class fill and requests no table module."}
+      failure: {id: EMB-004-F, description: "Remote, other-host, unsupported, missing, and oversized embeds show inline errors, and a diagram configured for loose security and HTML labels with a link and markup renders with no image, link, or foreign object, all without a request outside the version host."}
     deployments: *all
     status: verified
     proof_gap: Chromium evidence only; Firefox and WebKit evidence is unrecorded.
@@ -3833,12 +3833,12 @@ requirements:
 
   - id: EMB-007
     kind: behavior
-    behavior: comment_list and comment_get give a thread an embed target (src, plus cell for a .csv table or element for a .mmd diagram) when its element context's data-annotate names the thread's own .csv or .mmd path; a .mmd file infers a text media type so artifact_edit writes it; the agent instructions point at the embeds skill reference.
+    behavior: comment_list and comment_get give a thread an embed target (src, plus cell for a .csv table or element for a .mmd diagram) when its element context's data-annotate names the thread's own .csv or .mmd path, and dispatch_inbox bundles render that cell or element as a line of the item; a .mmd file infers a text media type so artifact_edit writes it; the agent instructions point at the embeds skill reference.
     owner: mcp
     source: {file: artifact-server-product-spec.html, anchor: embedded-objects}
     acceptance:
-      behavior: {id: EMB-007-B, description: "List and get threads on a table cell, a diagram node, and a whole diagram and read their embed targets, and write a diagram with artifact_edit."}
-      failure: {id: EMB-007-F, description: "A data-annotate naming another path, a malformed encoding, a missing separator, a table reference that is not an A1 cell, and a thread without a path yield a null embed while every thread still lists."}
+      behavior: {id: EMB-007-B, description: "List and get threads on a table cell, a diagram node, and a whole diagram and read their embed targets, claim a dispatch of the cell and node threads and read their Cell and Diagram element lines, and write a diagram with artifact_edit."}
+      failure: {id: EMB-007-F, description: "A data-annotate naming another path, a malformed encoding, a missing separator, a table reference that is not an A1 cell, and a thread without a path yield a null embed while every thread still lists, and a dispatch of forged cell, forged diagram element, and non-cell threads renders no embed lines."}
     deployments: *all
     status: verified
     depends_on: [MCP-022, EMB-006]

@@ -12,7 +12,7 @@ const anchorSchema = z.object({
 const mebibyte = 1_048_576;
 
 test.describe("table embeds", () => {
-  test("EMB-002-B: a CSV renders as a read-only table with letters, row numbers, its header row, right-aligned numbers, and commentable cells", async ({browser}) => {
+  test("EMB-002-B: a CSV renders as a read-only table with letters, row numbers, its header row in the page's text colour, right-aligned numbers, and commentable cells", async ({browser}) => {
     const fixture = await startBrowserFixture(browser);
     try {
       const published = await publishSite(fixture, [
@@ -33,6 +33,11 @@ test.describe("table embeds", () => {
         expect(cell("B2")).toHaveCSS("text-align", "right"),
         expect(cell("B3")).toHaveCSS("text-align", "right"),
         expect(cell("A2")).toHaveCSS("text-align", "left"),
+      ]);
+      await fixture.page.evaluate(() => { document.body.style.cssText = "background:#121212;color:#eeeeee"; });
+      await Promise.all([
+        expect(cell("A1")).toHaveCSS("color", "rgb(238, 238, 238)"),
+        expect(cell("A1")).toHaveCSS("background-color", "rgba(128, 128, 128, 0.12)"),
       ]);
 
       await localLogin(fixture);

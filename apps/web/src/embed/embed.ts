@@ -12,9 +12,10 @@ const embedKinds = [
 const embedStyle = `as-embed{display:block;margin:1rem 0;max-width:100%;overflow:auto;font:13px/1.4 system-ui,sans-serif}
 .as-embed-error{color:#b3261e;margin:0}
 .as-embed-table{border-collapse:collapse}
-.as-embed-table th,.as-embed-table td{border:1px solid #c7c7c7;padding:.15rem .4rem;white-space:pre;text-align:left}
-.as-embed-table th{background:#f2f2f2;color:#555;font-weight:400;text-align:center}
-.as-embed-table th[data-cell]{color:inherit;font-weight:600;text-align:left}
+.as-embed-table th,.as-embed-table td{border:1px solid rgba(128,128,128,.4);padding:.15rem .4rem;white-space:pre;text-align:left}
+.as-embed-table th{background:rgba(128,128,128,.12);font-weight:400;text-align:center}
+.as-embed-table th:not([data-cell]){opacity:.7}
+.as-embed-table th[data-cell]{font-weight:600;text-align:left}
 .as-embed-table td.as-embed-number{text-align:right}`;
 
 const runtimeScript = document.currentScript;

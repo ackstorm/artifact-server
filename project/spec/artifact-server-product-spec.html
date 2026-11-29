@@ -1872,9 +1872,11 @@
                   A table is a standard CSV file (RFC 4180, UTF-8) shown read-only in the browser: its first
                   row is the header row, with column letters, row numbers, and numeric-looking values
                   right-aligned exactly as written. The server computes nothing for it, and the CSV file
-                  itself is the download that spreadsheet applications open. Diagrams follow the Markdown
-                  preview's Mermaid rules, and publication warns about Mermaid constructs the preview
-                  refuses and pages missing the runtime. A comment on anything inside an embed belongs to
+                  itself is the download that spreadsheet applications open. Diagrams render with the Markdown
+                  preview's Mermaid configuration and sanitizer, but because the page already runs its
+                  author's script, an embedded diagram may use configuration and styling that Markdown
+                  refuses; only the size limit applies. Publication warns about oversized diagrams,
+                  Mermaid constructs the Markdown preview refuses, and pages missing the runtime. A comment on anything inside an embed belongs to
                   the embedded file, and Review shows each embedded object in its own tab beside the page.
                 </p>
               </div>

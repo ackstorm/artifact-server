@@ -44,7 +44,7 @@ flowchart LR
 
 ## Diagrams (`*.mmd`)
 
-Mermaid source up to 20,000 characters. These are refused: configuration (`%%{ ... }%%` and `---` front matter), `click`, `classDef`, `style`, and `linkStyle`.
+Mermaid source up to 20,000 characters. Configuration (`%%{ ... }%%` and `---` front matter, such as a theme), `classDef`, `style`, and `linkStyle` work, so colour what matters. Mermaid runs at its strict security level, so `click` does nothing. Leave `htmlLabels` off: HTML labels are removed and the diagram shows no text.
 
 ## Warnings
 
@@ -52,8 +52,8 @@ Commits and edits return these in `warnings`; none fails a publication.
 
 - `embed_runtime_missing`: an HTML file has `<as-embed>` and no runtime script. Add the script tag.
 - `missing_reference`: an `<as-embed src>` names no file in the version. Fix the path or add the file.
-- `diagram_refused`: a `.mmd` file (or Markdown Mermaid fence) uses a refused construct or is too long. Remove it.
+- `diagram_refused`: a `.mmd` file is over 20,000 characters, or a Markdown Mermaid fence uses a construct Markdown refuses (configuration, `click`, `classDef`, `style`, `linkStyle`). Shorten the file or remove the construct.
 
 ## Comments
 
-A comment inside an embed arrives on the embedded file's path. `comment_list` and `comment_get` give `target.embed`: `src` plus `cell` (tables, such as `B4`) or `element` (a diagram node id; absent for the diagram as a whole). Edit that row or diagram line with `artifact_edit`. `dispatch_inbox` bundles show the file as the item's path and carry no cell.
+A comment inside an embed arrives on the embedded file's path. `comment_list` and `comment_get` give `target.embed`: `src` plus `cell` (tables, such as `B4`) or `element` (a diagram node id; absent for the diagram as a whole). Edit that row or diagram line with `artifact_edit`. `dispatch_inbox` bundles show the file as the item's path and add a `Cell:` or `Diagram element:` line.

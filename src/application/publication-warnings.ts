@@ -1,6 +1,6 @@
 import {Effect} from "effect";
 
-import {diagramSourceRefusal} from "../core/diagram-source-rules.js";
+import {diagramSizeRefusal, diagramSourceRefusal} from "../core/diagram-source-rules.js";
 import type {BlobStorageFailure} from "../core/errors.js";
 import type {
   CanonicalManifest,
@@ -90,7 +90,7 @@ function fileWarnings(
   paths: ReadonlySet<string>,
 ): readonly PublicationWarning[] {
   if (format === "diagram") {
-    const refusal = diagramSourceRefusal(text);
+    const refusal = diagramSizeRefusal(text);
     return refusal === null ? [] : [{code: "diagram_refused", path: fromPath, reference: refusal}];
   }
   const diagramWarnings = format === "markdown"
