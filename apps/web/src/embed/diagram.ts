@@ -1,6 +1,6 @@
 import mermaid from "mermaid";
 
-import {diagramSourceRefusal, sanitizedDiagramSvg} from "../review/diagram-safety.ts";
+import {diagramSizeRefusal, sanitizedDiagramSvg} from "../review/diagram-safety.ts";
 import {mermaidConfiguration} from "../review/diagram-sandbox-protocol.ts";
 import {annotateValue, fileUrl, renderEach} from "./embed-dom.ts";
 
@@ -19,7 +19,7 @@ void renderEach("diagram", async (element, path) => {
   const response = await fetch(fileUrl(path)).catch(() => null);
   if (response?.ok !== true) throw new Error(`${path} could not be loaded.`);
   const text = await response.text();
-  const refusal = diagramSourceRefusal(text);
+  const refusal = diagramSizeRefusal(text);
   if (refusal !== null) throw new Error(refusal);
   const id = renderId(path);
   mermaid.initialize(mermaidConfiguration(id, !window.matchMedia("(prefers-color-scheme: dark)").matches));

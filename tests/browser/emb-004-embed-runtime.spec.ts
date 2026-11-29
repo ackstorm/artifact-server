@@ -15,8 +15,9 @@ interface Scope {
   locator(selector: string): Locator;
 }
 
-const diagramPage = `<!doctype html><html><body><as-embed src="flow.mmd"></as-embed>
+const diagramPage = `<!doctype html><html><body><as-embed id="styled" src="styled.mmd"></as-embed>
 <script src="/.artifactserver/embed.js"></script></body></html>`;
+const styledDiagram = "%%{init: {\"theme\": \"base\"}}%%\nflowchart LR\n  a[Hot] --> b[Cold]\n  classDef hot fill:#ff0000\n  class a hot\n  linkStyle 0 stroke:#0000ff\n";
 
 const embedPage = `<!doctype html><html><head><title>Embeds</title></head><body><main>
 <h1>Quarter</h1>
@@ -50,7 +51,7 @@ async function expectRendered(scope: Scope): Promise<void> {
 }
 
 test.describe("embed runtime", () => {
-  test("EMB-004-B: tables and diagrams render in place in Review View, Review Comment, and the raw link, loading only the modules the page uses", async ({browser}) => {
+  test("EMB-004-B: tables and diagrams render in place in Review View, Review Comment, and the raw link, styled diagrams keep their styles, and pages load only the modules they use", async ({browser}) => {
     const fixture = await startBrowserFixture(browser);
     try {
       const published = await publishSite(fixture, [
@@ -58,6 +59,7 @@ test.describe("embed runtime", () => {
         textFile("data/revenue.csv", revenueCsv, "text/csv; charset=utf-8"),
         textFile("flow.mmd", flowDiagram, "text/plain; charset=utf-8"),
         textFile("diagram.html", diagramPage, "text/html; charset=utf-8"),
+        textFile("styled.mmd", styledDiagram, "text/plain; charset=utf-8"),
       ], "emb-004-b-publish-site");
       const seen = runtimeRequests(fixture);
       await localLogin(fixture);
@@ -75,7 +77,8 @@ test.describe("embed runtime", () => {
       ]));
       seen.paths.length = 0;
       await fixture.page.goto(new URL("diagram.html", fixture.page.url()).toString());
-      await expect(fixture.page.locator('as-embed[data-embed-kind="diagram"] svg')).toBeVisible();
+      await expect(fixture.page.locator("#styled svg")).toBeVisible();
+      await expect(fixture.page.locator("#styled g.hot .label-container").first()).toHaveCSS("fill", "rgb(255, 0, 0)");
       expect(seen.paths).not.toContain("/.artifactserver/table.js");
       expect(() => new Script(readFileSync("dist/web/embed/embed.js", "utf8"))).not.toThrow();
     } finally {
@@ -83,7 +86,7 @@ test.describe("embed runtime", () => {
     }
   });
 
-  test("EMB-004-F: off-host, unsupported, missing, and hostile embeds show inline errors or sanitized output without leaving the version host", async ({browser}) => {
+  test("EMB-004-F: off-host, unsupported, missing, oversized, and hostile embeds show inline errors or sanitized output without leaving the version host", async ({browser}) => {
     const fixture = await startBrowserFixture(browser);
     try {
       const otherHost = `http://othervrsn0123456789.localhost:${fixture.server.port}`;
@@ -93,15 +96,15 @@ test.describe("embed runtime", () => {
 <as-embed id="unsupported" src="notes.txt"></as-embed>
 <as-embed id="missing" src="data/missing.csv"></as-embed>
 <as-embed id="configured" src="configured.mmd"></as-embed>
-<as-embed id="clicky" src="clicky.mmd"></as-embed>
+<as-embed id="oversized" src="oversized.mmd"></as-embed>
 <as-embed id="markup" src="markup.mmd"></as-embed>
 <script src="/.artifactserver/embed.js"></script>
 </main></body></html>`;
       const published = await publishSite(fixture, [
         textFile("index.html", hostilePage, "text/html; charset=utf-8"),
         textFile("notes.txt", "plain\n", "text/plain"),
-        textFile("configured.mmd", "%%{init: {\"securityLevel\": \"loose\"}}%%\nflowchart LR\n  a --> b\n", "text/plain"),
-        textFile("clicky.mmd", "flowchart LR\n  a --> b\n  click a call alert(1)\n", "text/plain"),
+        textFile("configured.mmd", "%%{init: {\"securityLevel\": \"loose\", \"htmlLabels\": true}}%%\nflowchart LR\n  a[\"<img src=x onerror=alert(1)>\"] --> b\n  click a href \"https://example.com/\"\n", "text/plain"),
+        textFile("oversized.mmd", `flowchart LR\n${"  a --> b\n".repeat(2_000)}`, "text/plain"),
         textFile("markup.mmd", "flowchart LR\n  a[\"<img src=x onerror=alert(1)>\"] --> b\n", "text/plain"),
       ], "emb-004-f-publish-site");
       const seen = runtimeRequests(fixture);
@@ -113,11 +116,11 @@ test.describe("embed runtime", () => {
         expect(page.locator(`#${id}`)).toContainText("relative path"),
       ]));
       await expect(page.locator("#missing .as-embed-error")).toContainText("data/missing.csv");
-      await Promise.all([["configured", "%%{"], ["clicky", "click"]].map(([id, construct]) =>
-        expect(page.locator(`#${id} .as-embed-error`))
-          .toHaveText(`Diagram configuration and interactive styling are disabled in preview: ${construct}.`)));
-      await expect(page.locator("#markup svg")).toBeVisible();
-      await expect(page.locator("#markup img")).toHaveCount(0);
+      await expect(page.locator("#oversized .as-embed-error")).toHaveText("Diagram exceeds the preview size limit of 20000 characters.");
+      await Promise.all(["configured", "markup"].flatMap((id) => [
+        expect(page.locator(`#${id} svg`)).toBeVisible(),
+        expect(page.locator(`#${id} img, #${id} a, #${id} foreignObject`)).toHaveCount(0),
+      ]));
       expect(seen.hosts).not.toContain("example.com");
       expect(seen.hosts).not.toContain("othervrsn0123456789.localhost");
     } finally {

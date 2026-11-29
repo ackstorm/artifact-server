@@ -7,11 +7,11 @@
  * conformance gate (BRP-001-F) forbids its module graph from reaching out
  * of the published `@plannotator/agent-bridge` package. So the mailbox tier carries this exact
  * mirror, and BRP-002-B pins the two renders byte-for-byte against the
- * same bundle. Items whose anchor carries element context add element lines
- * the package does not render.
+ * same bundle. Items whose anchor carries element context or an embed
+ * location add lines the package does not render.
  */
 
-import type {CommentElement} from "./comment-target.js";
+import type {CommentElement, CommentEmbed} from "./comment-target.js";
 
 /**
  * Bidirectional controls (U+202A–202E, U+2066–2069) and zero-width or
@@ -43,6 +43,8 @@ export interface BundleItem {
   readonly body: string;
   /** The element the thread's anchor names, rendered as indented element lines. */
   readonly element: CommentElement | null;
+  /** The table cell or diagram element inside the embedded file the item's path names. */
+  readonly embed: CommentEmbed | null;
   readonly path: string | null;
   readonly quotedSelection: string | null;
   readonly threadId: string;
@@ -134,6 +136,8 @@ export function renderBundleMessage(
     for (const elementLine of item.element === null ? [] : elementLines(item.element)) {
       lines.push(`   ${elementLine}`);
     }
+    if (item.embed?.cell !== undefined) lines.push(`   Cell: ${boundedText(item.embed.cell)}`);
+    if (item.embed?.element !== undefined) lines.push(`   Diagram element: ${boundedText(item.embed.element)}`);
     for (const bodyLine of sanitizeBundleText(item.body).split("\n")) {
       lines.push(`   ${bodyLine}`);
     }
