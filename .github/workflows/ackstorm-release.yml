@@ -71,7 +71,7 @@ jobs:
         with:
           version: 10.34.3
       - name: Install Node.js
-        uses: actions/setup-node@v7.0.0 # zizmor: ignore[unpinned-uses] Fork policy pins actions to version tags.
+        uses: actions/setup-node@v7.2.0 # zizmor: ignore[unpinned-uses] Fork policy pins actions to version tags.
         with:
           node-version: 24.15.0
           package-manager-cache: false
