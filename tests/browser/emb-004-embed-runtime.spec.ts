@@ -19,6 +19,11 @@ const diagramPage = `<!doctype html><html><body><as-embed id="styled" src="style
 <script src="/.artifactserver/embed.js"></script></body></html>`;
 const styledDiagram = "%%{init: {\"theme\": \"base\"}}%%\nflowchart LR\n  a[Hot] --> b[Cold]\n  classDef hot fill:#ff0000\n  class a hot\n  linkStyle 0 stroke:#0000ff\n";
 
+const globalsPage = `<!doctype html><html><body><as-embed src="data/revenue.csv"></as-embed>
+<script>const globalsBefore = Object.keys(window);</script>
+<script src="/.artifactserver/embed.js"></script>
+<script>document.body.dataset.added = Object.keys(window).filter((key) => !globalsBefore.includes(key)).join(" ");</script></body></html>`;
+
 const embedPage = `<!doctype html><html><head><title>Embeds</title></head><body><main>
 <h1>Quarter</h1>
 <as-embed src="data/revenue.csv" title="Revenue"></as-embed>
@@ -51,7 +56,7 @@ async function expectRendered(scope: Scope): Promise<void> {
 }
 
 test.describe("embed runtime", () => {
-  test("EMB-004-B: tables and diagrams render in place in Review View, Review Comment, and the raw link, styled diagrams keep their styles, and pages load only the modules they use", async ({browser}) => {
+  test("EMB-004-B: tables and diagrams render in place in Review View, Review Comment, and the raw link, styled diagrams keep their styles, pages load only the modules they use, and the runtime adds no global to the page", async ({browser}) => {
     const fixture = await startBrowserFixture(browser);
     try {
       const published = await publishSite(fixture, [
@@ -60,6 +65,7 @@ test.describe("embed runtime", () => {
         textFile("flow.mmd", flowDiagram, "text/plain; charset=utf-8"),
         textFile("diagram.html", diagramPage, "text/html; charset=utf-8"),
         textFile("styled.mmd", styledDiagram, "text/plain; charset=utf-8"),
+        textFile("globals.html", globalsPage, "text/html; charset=utf-8"),
       ], "emb-004-b-publish-site");
       const seen = runtimeRequests(fixture);
       await localLogin(fixture);
@@ -80,6 +86,9 @@ test.describe("embed runtime", () => {
       await expect(fixture.page.locator("#styled svg")).toBeVisible();
       await expect(fixture.page.locator("#styled g.hot .label-container").first()).toHaveCSS("fill", "rgb(255, 0, 0)");
       expect(seen.paths).not.toContain("/.artifactserver/table.js");
+      await fixture.page.goto(new URL("globals.html", fixture.page.url()).toString());
+      await expect(fixture.page.locator('td[data-annotate="data/revenue.csv#B2"]')).toHaveText("1,200");
+      await expect(fixture.page.locator("body")).toHaveAttribute("data-added", "");
       expect(() => new Script(readFileSync("dist/web/embed/embed.js", "utf8"))).not.toThrow();
     } finally {
       await stopBrowserFixture(fixture);
