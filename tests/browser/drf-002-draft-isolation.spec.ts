@@ -72,15 +72,16 @@ test.describe("DRF-002 draft isolation", () => {
       // A real sign-out (the catalog's account menu, through api.logout) purges the
       // departing principal's drafts and nobody else's.
       await page.getByRole("button", {name: /^Account: /u}).click();
+      // Sign-out purges the drafts and then navigates to /review. The page is
+      // already on a /review URL, so only the landing document's load event
+      // marks the arrival; a goto issued while that navigation is in flight
+      // can stay pending forever.
+      const landed = page.waitForEvent("load");
       await page.getByRole("button", {name: "Sign out"}).click();
-      // Sign-out purges the drafts and then navigates to /review. Reading
-      // storage while that navigation is in flight destroys the evaluate's
-      // execution context, so wait for the landing page first and treat a
-      // mid-navigation read as "not yet" rather than a failure.
-      await page.waitForURL(/\/review(?:[?#]|$)/u);
-      await expect.poll(() => page.evaluate(
+      await landed;
+      expect(await page.evaluate(
         () => Object.keys(localStorage).filter((key) => key.startsWith("draft:")),
-      ).catch(() => null)).toEqual([foreignKey]);
+      )).toEqual([foreignKey]);
       await localLogin(fixture);
       await page.goto(reviewUrl);
       await page.getByRole("tab", {name: "Comments"}).click();
