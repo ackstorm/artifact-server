@@ -224,17 +224,21 @@ export class PostgresIdentityRepository implements BootstrapManagedApiKeyReposit
     try {
       const changed = await this.#database.run(Effect.gen({self: this}, function*() {
         const sql = yield* SqlClient;
-        return yield* sql`INSERT INTO external_identities (
+        // An upsert arbitrates on one unique index and fails on the other when the same binding races; DO NOTHING waits on both.
+        const inserted = yield* sql`INSERT INTO external_identities (
           installation_id, provider, subject, member_id, email, bound_at
         ) VALUES (
           ${installationId}, ${command.provider}, ${command.subject},
           ${command.memberId}, ${command.email}, ${command.boundAt}
         )
-        ON CONFLICT (installation_id, provider, subject) DO UPDATE SET
-          email = EXCLUDED.email,
-          bound_at = EXCLUDED.bound_at
-        WHERE external_identities.member_id = EXCLUDED.member_id
+        ON CONFLICT DO NOTHING
         RETURNING member_id`;
+        if (inserted.length === 1) return inserted;
+        return yield* sql`UPDATE external_identities
+          SET email = ${command.email}, bound_at = ${command.boundAt}
+          WHERE installation_id = ${installationId} AND provider = ${command.provider}
+            AND subject = ${command.subject} AND member_id = ${command.memberId}
+          RETURNING member_id`;
       }));
       if (changed.length !== 1) throw identityBindingConflict();
       if (

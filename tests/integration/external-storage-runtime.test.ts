@@ -1623,6 +1623,31 @@ describe.sequential("external-storage Postgres and S3 runtime", () => {
     }
   });
 
+  test("AUTH-029 on Postgres: simultaneous first binds of one identity to one member all succeed", async () => {
+    const database = await PostgresDatabase.open({maxConnections: 12, url: Redacted.make(environment.databaseUrl)}, "validate");
+    const scopedInstallation = `identity-bind-race-${randomUUID()}`;
+    try {
+      await PostgresArtifactRepository.open(database, scopedInstallation);
+      const repository = new PostgresIdentityRepository(database, scopedInstallation);
+      // One round at a time: binds of different identities would share the pool and stop overlapping.
+      const rejected = await [...Array(50).keys()].reduce(async (previous, round) => {
+        const earlier = await previous;
+        const member = await repository.admitMember({
+          createdAt: new Date().toISOString(), displayName: `Member ${round}`, email: `member-${round}@ackstorm.com`,
+          id: `member_bind_race_${round}`, installationId: scopedInstallation, role: "member",
+        });
+        const binds = await Promise.allSettled(Array.from({length: 12}, () => repository.bindExternalIdentity({
+          boundAt: new Date().toISOString(), displayName: null, email: member.email, memberId: member.id,
+          provider: "oidc:https://issuer.example.test", subject: `bind-race-${round}`,
+        })));
+        return [...earlier, ...binds.filter(({status}) => status === "rejected")];
+      }, Promise.resolve(new Array<PromiseSettledResult<void>>()));
+      expect(rejected).toEqual([]);
+    } finally {
+      await database.close();
+    }
+  });
+
   test("AUTH-039 on Postgres: binding an identity takes the provider's name, and an absent name keeps it", async () => {
     const identity = {
       apiToken: managedTestKey("identity-provider-names"),
