@@ -18,7 +18,7 @@ Four changes to the Review app, each backed by server state:
 3. **Shared with me.** The catalog has two tabs, **Mine** and **Shared with me**.
    Shared with me lists other people's artifacts that their owner listed for the
    organization, and artifacts the reader opened by link.
-4. **Duplicate.** A **⋯** menu next to Download makes a Private copy of the
+4. **Duplicate.** The **⋯** menu in the artifact header makes a Private copy of the
    current version, owned by the reader.
 
 Inviting people by email is out of scope.
@@ -327,10 +327,14 @@ No MCP tool or CLI command duplicates.
 ### Review
 
 - **The menu.** A secondary icon button "More actions" (⋯) sits next to
-  Download in the artifact header, disabled while no artifact is selected. Its
-  popover holds one item:
+  Share in the artifact header, disabled while no artifact is selected. Its
+  popover holds the header's secondary actions:
 
   ```
+  [link icon]  Copy review link
+  [open icon]  Open raw artifact
+  [down icon]  Download
+  [full icon]  Full screen
   [copy icon]  Duplicate
                A Private copy of the current version, owned by you, with its own history.
   ```

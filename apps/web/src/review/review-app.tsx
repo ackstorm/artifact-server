@@ -21,7 +21,6 @@ import {
   ExternalLinkIcon,
   File01Icon,
   FilterIcon,
-  FullScreenIcon,
   GithubIcon,
   KeyboardIcon,
   LayoutLeftIcon,
@@ -86,7 +85,6 @@ import {isSettingsPath} from "./review-routes.ts";
 import {ReviewSettings} from "./review-settings.tsx";
 import {ReviewPanelEdge} from "./review-panel-edge.tsx";
 import {AgentLogos, exactReviewLink, ReviewShareControl} from "./review-share.tsx";
-import {useCopy} from "./use-copy.ts";
 import {useReviewPanelMotion} from "./use-review-panel-motion.ts";
 import {useReviewResizablePanel} from "./use-review-resizable-panel.ts";
 
@@ -1206,7 +1204,6 @@ function ArtifactReview({
   const canDeleteAnyComment = humanAdministrator
     || session.principal.capabilities.includes("artifact:manage:any");
   const previewKind = reviewPreviewKind(selectedVersion, selectedPath);
-  const {copiedTarget, copy: copyText} = useCopy<"review-link">();
   const [checkedTab, setCheckedTab] = useState<string | null>(null);
   const checkTab = useCallback((tab: string | null): void => {
     setCheckedTab(tab);
@@ -2138,38 +2135,6 @@ function ArtifactReview({
                   <HugeiconsIcon icon={Edit02Icon} strokeWidth={1.8} />
                 </IconButton>
               ) : null}
-              <button
-                aria-label={copiedTarget === "review-link" ? "Review link copied" : "Copy review link"}
-                className="as-icon-button"
-                disabled={selectedVersion === null}
-                onClick={() => {
-                  if (selectedVersion === null) return;
-                  void copyText(
-                    exactReviewLink(selectedVersion, selectedPath),
-                    "review-link",
-                    "Unable to copy the review link.",
-                  );
-                }}
-                title={copiedTarget === "review-link" ? "Copied" : "Copy review link"}
-                type="button"
-              >
-                <HugeiconsIcon
-                  icon={copiedTarget === "review-link" ? Tick02Icon : Link01Icon}
-                  strokeWidth={1.8}
-                />
-              </button>
-              <button
-                aria-label={opening ? "Opening raw artifact" : "Open raw artifact"}
-                className="as-button as-button--secondary as-preview-header__raw"
-                disabled={selectedVersionId === null || opening}
-                onClick={() => void openRawArtifact()}
-                type="button"
-              >
-                <HugeiconsIcon aria-hidden="true" icon={ExternalLinkIcon} strokeWidth={1.8} />
-                <span className="as-button__label">
-                  {opening ? "Opening…" : "Open raw artifact"}
-                </span>
-              </button>
               <ReviewShareControl
                 canLower={ownsArtifact || humanAdministrator}
                 canRaise={controlsArtifact}
@@ -2182,23 +2147,15 @@ function ArtifactReview({
                 selectedVersion={selectedVersion}
                 triggerClassName="as-button as-button--secondary"
               />
-              <ReviewDownloadControl
-                className="as-button as-button--secondary"
+              <ArtifactMoreMenu
+                disabled={details === null}
                 download={download}
+                onDuplicate={duplicateArtifact}
+                onFullScreen={enterFocusMode}
+                onOpenRaw={() => void openRawArtifact()}
+                opening={opening}
+                reviewLink={selectedVersion === null ? null : exactReviewLink(selectedVersion, selectedPath)}
               />
-              <ArtifactMoreMenu disabled={details === null} onDuplicate={duplicateArtifact} />
-              <button
-                aria-label="Full screen"
-                aria-keyshortcuts="F"
-                className="as-button as-button--secondary"
-                disabled={selectedVersionId === null}
-                onClick={enterFocusMode}
-                title="Full screen (F)"
-                type="button"
-              >
-                <HugeiconsIcon aria-hidden="true" icon={FullScreenIcon} strokeWidth={1.8} />
-                <span className="as-button__label">Full screen</span>
-              </button>
               {!inspectorOpen ? (
                 <IconButton
                   keyShortcuts="]"
