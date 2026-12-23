@@ -1,5 +1,5 @@
 import {AxeBuilder} from "@axe-core/playwright";
-import {expect, test} from "@playwright/test";
+import {expect, test, type Page} from "@playwright/test";
 import {unzipSync} from "fflate";
 import {readFile} from "node:fs/promises";
 import {z} from "zod";
@@ -470,8 +470,10 @@ test.describe("Artifact Server frontend MVP", () => {
       await fixture.page.keyboard.press("Escape");
       await expect(filterPopover).toBeHidden();
 
-      const fullScreen = fixture.page.getByRole("button", {name: "Full screen"});
-      await expect(fullScreen).toHaveAttribute("aria-keyshortcuts", "F");
+      await fixture.page.getByRole("button", {name: "More actions"}).click();
+      await expect(fixture.page.getByRole("button", {name: "Full screen", exact: true}))
+        .toHaveAttribute("aria-keyshortcuts", "F");
+      await fixture.page.keyboard.press("Escape");
       await fixture.page.locator(".as-preview-panel").focus();
       await fixture.page.keyboard.press("f");
       await expect(fixture.page.getByRole("button", {name: "Exit full screen"})).toBeVisible();
@@ -560,13 +562,13 @@ test.describe("Artifact Server frontend MVP", () => {
       await expect(preview.getByRole("heading", {name: "Review preview content"}))
         .toBeVisible();
       await fixture.page.keyboard.press("Escape");
-      await expect(fixture.page.getByRole("button", {name: "Full screen"})).toBeVisible();
+      await expect(fixture.page.getByRole("button", {name: "More actions"})).toBeVisible();
       await expect(fixture.page.getByRole("complementary", {name: "Artifact catalog"}))
         .toBeVisible();
       await fixture.page.keyboard.press("f");
       await expect(fixture.page.getByRole("button", {name: "Exit full screen"})).toBeVisible();
       await fixture.page.keyboard.press("f");
-      await expect(fixture.page.getByRole("button", {name: "Full screen"})).toBeVisible();
+      await expect(fixture.page.getByRole("button", {name: "More actions"})).toBeVisible();
 
       await fixture.page.getByRole("tab", {name: /Files/u}).click();
       await expect(fixture.page.getByText("index.html", {exact: true})).toBeVisible();
@@ -723,7 +725,8 @@ test.describe("Artifact Server frontend MVP", () => {
       await fixture.page.getByRole("button", {name: "Open inspector"}).click();
       await expect(fixture.page.getByRole("complementary", {name: "Artifact inspector"}))
         .toBeVisible();
-      await fixture.page.getByRole("button", {name: "Full screen"}).click();
+      await fixture.page.getByRole("button", {name: "More actions"}).click();
+      await fixture.page.getByRole("button", {name: "Full screen", exact: true}).click();
       await fixture.page.getByRole("button", {name: /Comments/u}).click();
       expect(await fixture.page.locator(".as-focus-comments").evaluate((node) => ({
         transform: getComputedStyle(node).transform,
@@ -878,6 +881,7 @@ test.describe("Artifact Server frontend MVP", () => {
         })}`,
       );
 
+      await fixture.page.getByRole("button", {name: "More actions"}).click();
       const standardDownload = fixture.page.getByRole("link", {
         exact: true,
         name: "Download",
@@ -899,7 +903,8 @@ test.describe("Artifact Server frontend MVP", () => {
         downloadFixture.files,
       );
 
-      await fixture.page.getByRole("button", {name: "Full screen"}).click();
+      await fixture.page.getByRole("button", {name: "More actions"}).click();
+      await fixture.page.getByRole("button", {name: "Full screen", exact: true}).click();
       const focusControls = fixture.page.getByRole("toolbar", {
         name: "Artifact viewer controls",
       });
@@ -1127,18 +1132,18 @@ test.describe("Artifact Server frontend MVP", () => {
 
       const headerActions = fixture.page.locator(".as-preview-header__actions");
       const headerShare = headerActions.getByRole("button", {exact: true, name: "Share"});
-      const fullScreen = headerActions.getByRole("button", {name: "Full screen"});
+      const moreActions = headerActions.getByRole("button", {name: "More actions"});
       await expect(headerShare).toBeVisible();
       // The header re-renders while the preview settles, so a one-shot pair
       // of boundingBox reads can straddle a detach; poll until both boxes
-      // exist in the same frame and Share sits left of Full screen.
+      // exist in the same frame and Share sits left of More actions.
       await expect.poll(async () => {
-        const [share, full] = await Promise.all([
+        const [share, more] = await Promise.all([
           headerShare.boundingBox(),
-          fullScreen.boundingBox(),
+          moreActions.boundingBox(),
         ]);
-        return share !== null && full !== null && share.x < full.x;
-      }, {message: "Share is laid out left of Full screen"}).toBe(true);
+        return share !== null && more !== null && share.x < more.x;
+      }, {message: "Share is laid out left of More actions"}).toBe(true);
 
       await headerShare.click();
       const share = fixture.page.locator(".as-share-popover[data-open]");
@@ -1216,7 +1221,8 @@ test.describe("Artifact Server frontend MVP", () => {
       await expect(accessRow.getByText("Public", {exact: true})).toBeVisible();
       await share.getByRole("button", {name: "Close Share"}).click();
 
-      await fixture.page.getByRole("button", {name: "Full screen"}).click();
+      await fixture.page.getByRole("button", {name: "More actions"}).click();
+      await fixture.page.getByRole("button", {name: "Full screen", exact: true}).click();
       const focusControls = fixture.page.getByRole("toolbar", {
         name: "Artifact viewer controls",
       });
@@ -1274,7 +1280,8 @@ test.describe("Artifact Server frontend MVP", () => {
 
       await fixture.page.locator(".as-file-list button")
         .filter({hasText: "media/preview.png"}).click();
-      await fixture.page.getByRole("button", {name: "Full screen"}).click();
+      await fixture.page.getByRole("button", {name: "More actions"}).click();
+      await fixture.page.getByRole("button", {name: "Full screen", exact: true}).click();
       await expect(fixture.page.getByRole("img", {
         name: "Review media fixture — media/preview.png",
       })).toBeVisible();
@@ -1376,7 +1383,7 @@ test.describe("Artifact Server frontend MVP", () => {
       await fixture.page.locator(".as-artifact-card").filter({hasText: "Public fixture"}).click();
       const [publicPage] = await Promise.all([
         fixture.context.waitForEvent("page"),
-        fixture.page.getByRole("button", {name: "Open raw artifact"}).click(),
+        openRawArtifact(fixture.page),
       ]);
       await expect(publicPage.locator("body")).toContainText("public browser content");
       await publicPage.close();
@@ -1384,7 +1391,7 @@ test.describe("Artifact Server frontend MVP", () => {
       await fixture.page.locator(".as-artifact-card").filter({hasText: "Private fixture"}).click();
       const [privatePage] = await Promise.all([
         fixture.context.waitForEvent("page"),
-        fixture.page.getByRole("button", {name: "Open raw artifact"}).click(),
+        openRawArtifact(fixture.page),
       ]);
       await expect(privatePage.locator("body")).toContainText("private browser content");
       await privatePage.close();
@@ -1724,6 +1731,48 @@ test.describe("Artifact Server frontend MVP", () => {
     }
   });
 
+  test("the artifact header keeps the name, access level and actions apart on a phone", async ({browser}) => {
+    const fixture = await startBrowserFixture(browser);
+    try {
+      const published = await publishNew(fixture.server, fixture.installation, {
+        accessSetting: "account_required",
+        content: "<!doctype html><title>Phone</title><h1>Phone content</h1>",
+        idempotencyKey: "frontend-phone-header",
+        name: "Quarterly procurement process report",
+      });
+      await localLogin(fixture);
+      await fixture.page.setViewportSize({width: 360, height: 740});
+      await fixture.page.goto(`${fixture.server.baseUrl}/review?${new URLSearchParams({
+        artifact: published.body.artifact.id,
+        project: published.body.artifact.projectId,
+      })}`);
+      const header = fixture.page.locator(".as-preview-header");
+      await expect(header.locator(".as-pill")).toBeVisible();
+      await fixture.page.getByRole("button", {name: "Collapse artifact catalog"}).click();
+      await expect(header.getByRole("button", {name: "Open artifact catalog"})).toBeVisible();
+      await expect(header.getByRole("button", {name: "Open inspector"})).toBeVisible();
+
+      const actions = await header.locator(".as-preview-header__actions").boundingBox();
+      const name = await header.getByRole("heading").boundingBox();
+      const access = await header.locator(".as-pill").boundingBox();
+      if (actions === null || name === null || access === null) {
+        throw new Error("The artifact header is not laid out.");
+      }
+      expect(name.width).toBeGreaterThan(80);
+      expect(name.x + name.width).toBeLessThanOrEqual(actions.x);
+      expect(access.x + access.width).toBeLessThanOrEqual(actions.x);
+      expect(actions.x + actions.width).toBeLessThanOrEqual(360);
+
+      await header.getByRole("button", {name: "More actions"}).click();
+      await expect(fixture.page.getByRole("button", {name: "Copy review link"})).toBeInViewport();
+      await expect(fixture.page.getByRole("button", {name: "Open raw artifact"})).toBeInViewport();
+      await expect(fixture.page.getByRole("button", {name: "Full screen", exact: true})).toBeInViewport();
+      await expect(fixture.page.getByRole("link", {name: "Download", exact: true})).toBeInViewport();
+    } finally {
+      await stopBrowserFixture(fixture);
+    }
+  });
+
   test("project bootstrap failures remain visible and local expiration bounds use wall-clock time", async ({browser}) => {
     const fixture = await startBrowserFixture(browser, {
       timezoneId: "America/Los_Angeles",
@@ -1763,6 +1812,11 @@ test.describe("Artifact Server frontend MVP", () => {
     }
   });
 });
+
+async function openRawArtifact(page: Page): Promise<void> {
+  await page.getByRole("button", {name: "More actions"}).click();
+  await page.getByRole("button", {name: "Open raw artifact"}).click();
+}
 
 async function publishReviewMultifileFixture(fixture: BrowserFixture) {
   const encoder = new TextEncoder();

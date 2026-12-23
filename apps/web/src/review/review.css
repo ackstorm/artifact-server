@@ -1668,7 +1668,7 @@ select:focus-visible {
 .as-preview-header__title {
   display: grid;
   gap: 0.15rem;
-  min-width: min(12rem, 100%);
+  min-width: 0;
 }
 
 .as-preview-header__name {
@@ -2163,6 +2163,7 @@ select:focus-visible {
   gap: 0.65rem;
   padding: 0.55rem 0.6rem;
   text-align: left;
+  text-decoration: none;
   width: 100%;
 }
 
@@ -2174,6 +2175,12 @@ select:focus-visible {
 .as-more-menu__item:disabled {
   cursor: progress;
   opacity: 0.6;
+}
+
+.as-more-menu__item svg {
+  flex: 0 0 auto;
+  height: 1.1rem;
+  width: 1.1rem;
 }
 
 .as-more-menu__item strong {
@@ -2396,6 +2403,19 @@ select:focus-visible {
 
 @container preview-panel (max-width: 30rem) {
   .as-zoom {
+    display: none;
+  }
+
+  /* The access pill takes the date's line so the name gets the full width. */
+  .as-preview-header__name {
+    display: contents;
+  }
+
+  .as-preview-header__name .as-pill {
+    justify-self: start;
+  }
+
+  .as-preview-header__meta {
     display: none;
   }
 }
@@ -4135,8 +4155,7 @@ body:has(.as-settings) [data-slot="dialog-trigger"]:active:not(:disabled) {
     height: 100%;
   }
 
-  .as-preview-footer__metadata,
-  .as-preview-header__raw {
+  .as-preview-footer__metadata {
     display: none;
   }
 

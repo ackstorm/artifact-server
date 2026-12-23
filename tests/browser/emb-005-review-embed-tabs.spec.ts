@@ -41,6 +41,7 @@ test.describe("Review embed tabs", () => {
       await expect(fixture.page).toHaveURL(/[?&]tab=data%2Frevenue\.csv/u);
       await expect(frame.locator('td[data-annotate="data/revenue.csv#B2"]')).toHaveText("1,200");
       await expect(frame.locator("as-embed")).toHaveCount(1);
+      await fixture.page.getByRole("button", {name: "More actions"}).click();
       const [download] = await Promise.all([
         fixture.page.waitForEvent("download"),
         fixture.page.getByRole("link", {name: "Download", exact: true}).click(),

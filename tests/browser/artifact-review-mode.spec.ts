@@ -123,6 +123,7 @@ test.describe("Artifact review mode", () => {
       await expect(page).toHaveURL(/mode=comment/u);
       await expectMode(page, "comment");
 
+      await page.getByRole("button", {name: "More actions"}).click();
       await page.getByRole("button", {name: "Full screen", exact: true}).click();
       await expect(page).toHaveURL(/mode=comment/u);
       await expect.poll(() => page.evaluate(() => sessionStorage.getItem("artifact-review-return-url")))
