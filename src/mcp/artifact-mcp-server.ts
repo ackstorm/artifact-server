@@ -433,6 +433,9 @@ export function createArtifactMcpServer(
     callback: ToolCallback<InputArgs>,
   ): RegisteredTool {
     const registered = server.registerTool(name, config, callback);
+    if (config.inputSchema !== undefined) {
+      registered.inputSchema = namingParameters(name, config.inputSchema);
+    }
     // A schemaless tool keeps its original callback on purpose: the SDK
     // invokes such a tool with a single context argument, which the
     // two-argument nudge wrapper below cannot forward. None exist today.
@@ -2772,13 +2775,82 @@ function successResult<Value extends object>(value: Value, summary?: string) {
   };
 }
 
+const parameterSchema = z.object({
+  get anyOf() {
+    return z.array(parameterSchema).default([]);
+  },
+  enum: z.array(z.unknown()).optional(),
+  get oneOf() {
+    return z.array(parameterSchema).default([]);
+  },
+  type: z.union([z.string(), z.array(z.string())]).default([]),
+});
+
+const parametersSchema = z.object({
+  properties: z.record(z.string(), parameterSchema).default({}),
+  required: z.array(z.string()).default([]),
+});
+
+/** The JSON types one parameter accepts; null is how an optional one is written. */
+function parameterTypes(schema: z.infer<typeof parameterSchema>): readonly string[] {
+  return [...new Set([schema.type, ...[...schema.anyOf, ...schema.oneOf].map(parameterTypes)].flat())]
+    .filter((name) => name !== "null");
+}
+
+/**
+ * Make a tool's invalid-argument error list every parameter it takes, so the
+ * caller can fix them all at once without reading the schema again.
+ */
+function namingParameters(
+  tool: string,
+  schema: StandardSchemaWithJSON,
+): StandardSchemaWithJSON {
+  const standard = schema["~standard"];
+  return {
+    "~standard": {
+      ...standard,
+      validate: async (value, options) => {
+        const result = await standard.validate(value, options);
+        const last = result.issues?.at(-1);
+        if (result.issues === undefined || last === undefined) return result;
+        const {properties, required} = parametersSchema.parse(
+          standard.jsonSchema.input({target: "draft-2020-12"}),
+        );
+        const parameters = Object.entries(properties).map(([name, property]) =>
+          `${name} (${[
+            parameterTypes(property).join(" or "),
+            required.includes(name) ? "required" : "",
+            property.enum === undefined ? "" : `one of ${property.enum.join(", ")}`,
+          ].filter((part) => part !== "").join(", ")})`
+        );
+        return {
+          issues: [
+            ...result.issues.slice(0, -1),
+            {...last, message: `${last.message}\nParameters of ${tool}: ${parameters.join(", ") || "none"}.`},
+          ],
+        };
+      },
+    },
+  };
+}
+
+/** The IDs a follow-up call needs, for callers that read only the text. */
+function versionIds(published: {
+  readonly artifact: {readonly id: string};
+  readonly version: {readonly id: string};
+}): readonly string[] {
+  return [`Artifact: ${published.artifact.id}`, `Version: ${published.version.id}`];
+}
+
 function editSummary(edit: {
-  readonly artifact: {readonly name: string};
+  readonly artifact: {readonly id: string; readonly name: string};
   readonly changes: readonly {readonly change: string; readonly path: string}[];
   readonly links: {readonly review: string};
+  readonly version: {readonly id: string};
 }): string {
   return [
     `Edited ${JSON.stringify(edit.artifact.name)}: ${edit.changes.map((change) => `${change.change} ${change.path}`).join(", ")}.`,
+    ...versionIds(edit),
     `Review and comment: ${edit.links.review}`,
   ].join("\n");
 }
@@ -2800,11 +2872,13 @@ function warningSummary(
 }
 
 function publicationSummary(published: {
-  readonly artifact: {readonly name: string};
+  readonly artifact: {readonly id: string; readonly name: string};
   readonly links: {readonly review: string; readonly version: string};
+  readonly version: {readonly id: string};
 }): string {
   return [
     `Published ${JSON.stringify(published.artifact.name)}.`,
+    ...versionIds(published),
     `Review and comment: ${published.links.review}`,
     `Raw artifact: ${published.links.version}`,
   ].join("\n");

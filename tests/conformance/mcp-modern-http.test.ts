@@ -44,7 +44,7 @@ const toolCallResultSchema = z.object({
     content: z.array(z.object({text: z.string(), type: z.literal("text")})),
     isError: z.boolean().optional(),
     resultType: z.literal("complete"),
-    structuredContent: z.unknown(),
+    structuredContent: z.unknown().optional(),
   }).loose(),
 });
 const uploadPlanSchema = z.object({
@@ -437,6 +437,8 @@ describe("modern MCP HTTP", () => {
     expect(commitResult.structuredContent).not.toHaveProperty("artifact.reviewMode");
     expect(commitResult.content[0]?.text).toBe([
       "Published \"MCP publication proof\".",
+      `Artifact: ${committed.artifact.id}`,
+      `Version: ${committed.version.id}`,
       `Review and comment: ${committed.links.review}`,
       `Raw artifact: ${committed.links.version}`,
     ].join("\n"));
@@ -714,6 +716,22 @@ describe("modern MCP HTTP", () => {
     });
     expect(missingArtifact.isError).toBe(true);
     expect(missingArtifact.content[0]?.text).toContain("ARTIFACT_NOT_FOUND");
+  });
+
+  test("invalid tool arguments answer with every parameter the tool takes", async () => {
+    const result = await callTool(server, installation.apiToken, {
+      arguments: {accessSetting: "nobody"},
+      name: "artifact_set_visibility",
+    });
+    expect(result.isError).toBe(true);
+    const [problem, parameters] = result.content[0]?.text.split("\n") ?? [];
+    expect(problem).toContain("Invalid arguments for tool artifact_set_visibility: ");
+    expect(parameters).toBe(
+      "Parameters of artifact_set_visibility: " +
+        "accessSetting (string, required, one of private, account_required, public_link), " +
+        "artifactId (string, required), expectedCurrentVersionId (string, required), " +
+        "idempotencyKey (string, required), projectId (string).",
+    );
   });
 
   test("MCP manages projects and refuses ambiguous artifact scope", async () => {
