@@ -61,7 +61,7 @@ Review opens every artifact in View mode, the page exactly as published. To send
 
 ## Use the publication result
 
-Every successful publication returns structured data and a short text summary.
+Every successful publication returns structured data and a short text summary with the artifact ID, the version ID, and the links. A call with invalid arguments fails with what is wrong and the list of parameters the tool takes.
 
 ```json
 {
