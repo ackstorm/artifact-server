@@ -20,13 +20,13 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "1.32.1",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@plannotator/agent-bridge": "^0.1.1",
-    "tsx": "4.23.15",
+    "tsx": "4.23.16",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "license": "MIT",
   "publishConfig": {
