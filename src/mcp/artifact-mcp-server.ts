@@ -2136,7 +2136,7 @@ export function createArtifactMcpServer(
         operation: z.enum(["claim", "delivered", "failed", "list"]),
         report: mailboxReportSchema.nullable(),
       }).strict(),
-      annotations: additiveWriteAnnotations,
+      annotations: {...destructiveWriteAnnotations, idempotentHint: false},
     },
     async (input) => toolResult(async (): Promise<MailboxAnswer> => {
       switch (input.operation) {
