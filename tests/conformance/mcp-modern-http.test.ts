@@ -224,8 +224,21 @@ describe("modern MCP HTTP", () => {
       "voice_say",
     ]);
     expect(tools.some((tool) => tool.name.includes("inline"))).toBe(false);
-    expect(tools.find((tool) => tool.name === "artifact_delete")?.annotations)
-      .toMatchObject({destructiveHint: true, readOnlyHint: false});
+    expect(
+      tools.filter((tool) => tool.annotations.destructiveHint).map((tool) => tool.name),
+    ).toEqual([
+      "project_rename",
+      "artifact_set_visibility",
+      "artifact_set_tags",
+      "artifact_delete",
+      "artifact_relink",
+      "comment_update",
+      "comment_delete",
+      "comment_clear",
+    ]);
+    expect(
+      tools.filter((tool) => tool.annotations.destructiveHint && tool.annotations.readOnlyHint),
+    ).toEqual([]);
 
     const capabilities = z.object({
       deployment: z.object({mode: z.literal("local")}),

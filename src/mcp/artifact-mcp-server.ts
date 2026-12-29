@@ -669,7 +669,7 @@ export function createArtifactMcpServer(
       outputSchema: z.object({
         project: projectProjectionSchema,
       }).strict(),
-      annotations: idempotentWriteAnnotations,
+      annotations: destructiveWriteAnnotations,
     },
     ({name, projectId}) => toolResult(async () => ({
       project: projectProjection(await runMcpApplicationEffect(
@@ -1318,7 +1318,7 @@ export function createArtifactMcpServer(
         links: z.object({artifact: z.url(), version: z.url()}).strict(),
         warning: z.string().nullable(),
       }).strict(),
-      annotations: idempotentWriteAnnotations,
+      annotations: destructiveWriteAnnotations,
     },
     async (input) => toolResult(async () => {
       const state = await runMcpApplicationEffect(
@@ -1360,7 +1360,7 @@ export function createArtifactMcpServer(
         tags: z.array(tagSchema).max(20),
       }).strict(),
       outputSchema: artifactStateSchema,
-      annotations: idempotentWriteAnnotations,
+      annotations: destructiveWriteAnnotations,
     },
     async (input) => toolResult(async () => {
       const state = await runMcpApplicationEffect(
@@ -1535,7 +1535,7 @@ export function createArtifactMcpServer(
         artifactId: z.string(),
         sourceBinding: sourceBindingSchema,
       }).strict(),
-      annotations: idempotentWriteAnnotations,
+      annotations: destructiveWriteAnnotations,
     },
     async ({artifactId, expectedSha256, path, projectId}) =>
       linkedToolResult(async () => ({
@@ -1789,7 +1789,7 @@ export function createArtifactMcpServer(
         reply: commentReplySchema.nullable(),
         thread: commentThreadSchema.nullable(),
       }).strict(),
-      annotations: idempotentWriteAnnotations,
+      annotations: destructiveWriteAnnotations,
     },
     async ({anchor, artifactId, body, projectId, replyId, threadId}) =>
       toolResult(async () => {
