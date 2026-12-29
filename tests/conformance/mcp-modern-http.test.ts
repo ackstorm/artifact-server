@@ -235,6 +235,7 @@ describe("modern MCP HTTP", () => {
       "comment_update",
       "comment_delete",
       "comment_clear",
+      "dispatch_inbox",
     ]);
     expect(
       tools.filter((tool) => tool.annotations.destructiveHint && tool.annotations.readOnlyHint),
